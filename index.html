@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MotoAdmin — Painel</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Menu lateral">
+    <div class="logo">
+      <img src="assets/logo.png" alt="Logo" class="logo-img">
+      <div>
+        <div class="title">MotoAdmin</div>
+        <div class="muted small">Controle de motos</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-item active" data-section="dashboard">🏠 Dashboard</button>
+      <button class="nav-item" data-section="motos">🏍️ Motos</button>
+      <button class="nav-item" data-section="cadastrar">➕ Cadastrar Moto</button>
+      <button class="nav-item" data-section="compras">🧾 Compras</button>
+      <button class="nav-item" data-section="vendas">💸 Vendas</button>
+      <button class="nav-item" data-section="relatorios">📊 Relatórios</button>
+      <button class="nav-item" data-section="config">⚙️ Configurações</button>
+    </nav>
+    <div class="bottom">
+      <div class="muted small">Usuário: Admin</div>
+      <div style="margin-top:8px">
+        <button class="btn" id="exportJson">Exportar JSON</button>
+        <button class="btn outline" id="importBtn">Importar JSON</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="search">
+        <input id="globalSearch" placeholder="Pesquisar por marca, modelo, renavam..." aria-label="Pesquisar">
+      </div>
+      <div class="actions">
+        <div class="muted small">Relógio: <span id="clock"></span></div>
+        <button class="btn" id="newMotoBtn">Nova Moto</button>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <!-- Dashboard -->
+      <div id="section-dashboard" class="section">
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="muted">Total de Motos em Estoque</div>
+            <div class="value" id="kpi-stock">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="muted">Total de Vendas</div>
+            <div class="value" id="kpi-sales">0</div>
+          </div>
+          <div class="card kpi">
+            <div class="muted">Lucro / Prejuízo (mês)</div>
+            <div class="value" id="kpi-profit">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="panel-row">
+          <div class="card" style="flex:1">
+            <div class="muted">Balanço financeiro (Receitas x Despesas)</div>
+            <canvas id="chartBalance"></canvas>
+          </div>
+          <div class="card" style="width:360px">
+            <div class="muted">Motos mais recentes</div>
+            <div id="recentList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Motos / Portfolio -->
+      <div id="section-motos" class="section" style="display:none">
+        <div class="card">
+          <div class="toolbar">
+            <h3>Portfólio de Motos</h3>
+            <div class="controls">
+              <select id="filterStatus"><option value="all">Todos</option><option value="estoque">Em estoque</option><option value="vendida">Vendida</option></select>
+              <input id="filterBrand" placeholder="Filtrar por marca">
+              <button class="btn" id="batchExport">Exportar Selecionadas</button>
+              <button class="btn outline" id="selectAllBtn">Selecionar tudo</button>
+            </div>
+          </div>
+          <div id="portfolioGrid" class="portfolio-grid"></div>
+        </div>
+      </div>
+
+      <!-- Cadastrar -->
+      <div id="section-cadastrar" class="section" style="display:none">
+        <div class="card">
+          <h3>Cadastrar / Editar Moto</h3>
+          <form id="formMoto">
+            <input type="hidden" name="id" id="motoId">
+            <div class="row">
+              <label>Marca<input name="marca" id="marca" required></label>
+              <label>Modelo<input name="modelo" id="modelo" required></label>
+              <label>Ano<input name="ano" id="ano" type="number" min="1900" max="2100"></label>
+            </div>
+            <div class="row">
+              <label>Cor<input name="cor" id="cor"></label>
+              <label>Renavam<input name="renavam" id="renavam"></label>
+              <label>Chassi<input name="chassi" id="chassi"></label>
+            </div>
+            <div class="row">
+              <label>Data da Compra<input name="data_compra" id="data_compra" type="date"></label>
+              <label>Valor da Compra (R$)<input name="valor_compra" id="valor_compra" type="number" step="0.01"></label>
+              <label>Antigo Proprietário<input name="vendedor" id="vendedor"></label>
+            </div>
+            <label>Descrição<textarea name="descricao" id="descricao"></textarea></label>
+
+            <div class="upload-area" id="uploadArea">
+              <p>Clique ou arraste para enviar várias fotos</p>
+              <input id="fileInput" type="file" accept="image/*" multiple style="display:none">
+              <div class="upload-actions">
+                <button type="button" class="btn" id="btnPick">Selecionar Fotos</button>
+                <div id="thumbs" class="thumbs"></div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn" type="submit">Salvar Moto</button>
+              <button class="btn outline" type="button" id="cancelEdit">Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Compras -->
+      <div id="section-compras" class="section" style="display:none">
+        <div class="card">
+          <h3>Compras</h3>
+          <p class="muted">Histórico de compras</p>
+          <table class="table" id="tableCompras"><thead><tr><th>Moto</th><th>Data</th><th>Valor</th><th>Fornecedor</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <!-- Vendas -->
+      <div id="section-vendas" class="section" style="display:none">
+        <div class="card">
+          <h3>Vendas</h3>
+          <p class="muted">Histórico de vendas</p>
+          <table class="table" id="tableVendas"><thead><tr><th>Moto</th><th>Data Venda</th><th>Valor Venda</th><th>Lucro</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <!-- Relatórios -->
+      <div id="section-relatorios" class="section" style="display:none">
+        <div class="card">
+          <h3>Relatórios e Balancete</h3>
+          <div class="filters">
+            <label>Data início<input type="date" id="reportStart"></label>
+            <label>Data fim<input type="date" id="reportEnd"></label>
+            <label>Tipo<select id="reportFilter"><option value="all">Todos</option><option value="vendidas">Vendidas</option><option value="compradas">Compradas</option></select></label>
+            <button class="btn" id="runReport">Gerar</button>
+            <button class="btn" id="printReport">Imprimir</button>
+            <button class="btn" id="exportCsv">Exportar CSV</button>
+          </div>
+          <div class="report-area">
+            <table class="table" id="reportTable"><thead><tr><th>Moto</th><th>Data</th><th>Valor Compra</th><th>Valor Venda</th></tr></thead><tbody></tbody></table>
+            <div class="report-totals">
+              <div class="muted">Total Gasto: <span id="totalSpent">R$ 0,00</span></div>
+              <div class="muted">Total Vendas: <span id="totalSales">R$ 0,00</span></div>
+              <div class="muted">Lucro/Prejuízo: <span id="totalProfit">R$ 0,00</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Config -->
+      <div id="section-config" class="section" style="display:none">
+        <div class="card">
+          <h3>Configurações</h3>
+          <p class="muted">Opções de exportação e integração futura</p>
+          <button class="btn" id="clearData">Limpar todos os dados (localStorage)</button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<!-- Modal root -->
+<div id="modalRoot" class="modal-root" style="display:none"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
